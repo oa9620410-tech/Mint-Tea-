@@ -22,7 +22,9 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
@@ -32,11 +34,9 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace --console=plain :app:testFullDebugUnitTest :app:testPlayDebugUnitTest
 
       - name: Build Full and Play debug APKs
-        if: ${{ always() && steps.tests.outcome != 'cancelled' }}
         run: ./gradlew --no-daemon --stacktrace --console=plain :app:assembleFullDebug :app:assemblePlayDebug
 
       - name: Upload Full debug APK
-        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: MintTea-Full-Debug-APK
@@ -45,7 +45,6 @@ jobs:
           retention-days: 14
 
       - name: Upload Play debug APK
-        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: MintTea-Play-Debug-APK
