@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Mint Tea</string>
+    <string name="accessibility_description">Mint Tea يقرأ اسم التطبيق الذي تفتحه فقط، ويمنع التطبيقات التي اخترتها عند تفعيل الحظر. لا يقرأ محتوى الشاشة ولا يحفظ ما تراه.</string>
+</resources>

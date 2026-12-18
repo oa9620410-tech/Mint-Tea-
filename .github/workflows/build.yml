@@ -1,0 +1,54 @@
+name: Android build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Run Full and Play unit tests
+        id: tests
+        run: ./gradlew --no-daemon --stacktrace --console=plain :app:testFullDebugUnitTest :app:testPlayDebugUnitTest
+
+      - name: Build Full and Play debug APKs
+        if: ${{ always() && steps.tests.outcome != 'cancelled' }}
+        run: ./gradlew --no-daemon --stacktrace --console=plain :app:assembleFullDebug :app:assemblePlayDebug
+
+      - name: Upload Full debug APK
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MintTea-Full-Debug-APK
+          path: app/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Play debug APK
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MintTea-Play-Debug-APK
+          path: app/build/outputs/apk/play/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,3 @@
+# Android SDK path. Set this to your Android SDK location.
+# sdk.dir=/path/to/Android/Sdk
+sdk.dir=
