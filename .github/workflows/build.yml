@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -28,6 +28,17 @@ jobs:
 
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Diagnose Gradle plugin resolution
+        shell: bash
+        run: |
+          set -o pipefail
+          export GRADLE_USER_HOME="$RUNNER_TEMP/minttea-gradle-diagnostics"
+          trap 'rm -rf "$GRADLE_USER_HOME"' EXIT
+          ./gradlew --no-daemon help --stacktrace --debug 2>&1 \
+            | grep -Ei 'com\.google\.devtools\.ksp|symbol-processing|repo\.maven\.apache\.org|plugins\.gradle\.org|dl\.google\.com|maven\.google\.com|Performing HTTP (GET|HEAD)|Resource missing|response code|HTTP/[0-9]|PKIX|SSLHandshake|certificate|UnknownHost|Name or service not known|Could not (GET|HEAD)|ConnectException|ConnectTimeout|SocketTimeout|timed out|DNS|connection refused|connection reset' \
+            | grep -Eiv 'authorization|proxy-authorization|cookie|password|token|secret|credential|api[_-]?key' \
+            | sed -E 's#(https?://)[^/@[:space:]]+:[^/@[:space:]]+@#\1[REDACTED]@#g; s#([?&])(access_token|token|key|password|secret|client_secret|api_key)=[^&[:space:]]+#\1\2=[REDACTED]#Ig'
 
       - name: Run Full and Play unit tests
         id: tests
@@ -41,7 +52,7 @@ jobs:
         with:
           name: MintTea-Full-Debug-APK
           path: app/build/outputs/apk/full/debug/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
 
       - name: Upload Play debug APK
@@ -49,5 +60,5 @@ jobs:
         with:
           name: MintTea-Play-Debug-APK
           path: app/build/outputs/apk/play/debug/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
