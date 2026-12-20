@@ -1,0 +1,52 @@
+name: Verify MintTea Full Debug APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android Build Tools
+        run: sdkmanager "build-tools;36.0.0"
+
+      - name: Download existing Full Debug APK
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: MintTea-Full-Debug-APK
+          path: artifact
+          run-id: 50567406053
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify APK hash, signature, permissions, and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find artifact -maxdepth 2 -type f -name '*.apk' -print)
+          if [[ "${#apks[@]}" -ne 1 ]]; then
+            echo "Expected exactly one APK, found ${#apks[@]}" >&2
+            exit 1
+          fi
+          apk="${apks[0]}"
+          expected="13e12b83f93ebff21d6ac44a5b9cad68bbc8d92e6e9c43ae439fdfecde24609f"
+          echo "APK: $apk"
+          sha256sum "$apk"
+          printf '%s  %s\n' "$expected" "$apk" | sha256sum --check --strict
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump permissions "$apk"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml
